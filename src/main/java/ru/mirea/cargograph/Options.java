@@ -116,13 +116,4 @@ public record Options(
     private static boolean isHttp(String scheme) {
         return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
     }
-
-    public void printConfiguration() {
-        System.out.println("Параметры запуска:");
-        System.out.println("package=" + packageName);
-        System.out.println("repository=" + repository);
-        System.out.println("testMode=" + testMode);
-        System.out.println("repoFile=" + (testRepository == null ? "<не задан>" : testRepository));
-        System.out.println("output=" + outputFile);
-    }
 }

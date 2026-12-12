@@ -30,17 +30,13 @@
 | `--output FILE.svg`, `-o FILE.svg` | Путь для SVG. По умолчанию `output/dependency-graph.svg`. |
 | `--help`, `-h` | Показывает справку. |
 
-## Этап 1. Проверка параметров
-
-Прототип проверяет параметры и выводит значения `package`, `repository`,
-`testMode`, `repoFile` и `output` в формате `ключ=значение`.
-Для демонстрации подключение к сети не требуется.
+## Этап 2. Прямые зависимости
 
 ```bash
-./run.sh --package A --test --repo-file test-repo/graph.txt --output output/A.svg
-./scripts/check-errors.sh
+./run.sh --package serde_json \
+  --repository https://github.com/serde-rs/json/blob/v1.0.145/Cargo.toml
 ```
 
-Скрипт проверяет код 2 для пропущенных параметров, некорректного URL,
-недоступного тестового файла, неверного имени пакета и расширения SVG.
-На Windows те же категории ошибок проверяет `test.bat`.
+CLI загружает `Cargo.toml` по HTTP(S) и выводит объявленные в нём прямые
+зависимости с ограничениями версий, типом и признаком необязательности.
+Тестовый файл графа будет использоваться с этапа 3.

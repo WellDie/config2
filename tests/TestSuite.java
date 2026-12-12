@@ -1,5 +1,7 @@
 package ru.mirea.cargograph;
 
+import java.util.List;
+
 public final class TestSuite {
     private int passed;
 
@@ -9,6 +11,8 @@ public final class TestSuite {
 
     private void runAll() throws Exception {
         testCommandLineValidation();
+        testCargoManifestParsing();
+        testNestedCargoManifestParsing();
         System.out.println("Успешно пройдено проверок: " + passed);
     }
 
@@ -49,6 +53,34 @@ public final class TestSuite {
         } catch (IllegalArgumentException expected) {
             check(true, description);
         }
+    }
+
+    private void testCargoManifestParsing() {
+        String text = "[package]\nname = \"demo\"\nversion = \"0.1.0\"\n"
+                + "[dependencies]\nserde = \"^1.0\"\n"
+                + "smallvec = { version = \"1.13\", optional = true }\n"
+                + "[dev-dependencies]\npretty_assertions = \"1\"\n";
+        CargoManifest manifest = new CargoTomlParser().parse(text, "demo");
+        check(manifest.name().equals("demo"), "имя пакета Cargo");
+        check(manifest.dependencies().stream().map(DependencySpec::name).toList()
+                .equals(List.of("serde", "smallvec", "pretty_assertions")),
+                "обычная, необязательная и dev-зависимости прочитаны");
+        check(manifest.dependencies().stream().anyMatch(DependencySpec::optional),
+                "признак optional сохранён");
+    }
+
+    private void testNestedCargoManifestParsing() {
+        String text = "[package]\nname = \"nested\"\nversion = \"1.0.0\"\n"
+                + "[dependencies.alpha]\nversion = \"^2.0\"\n"
+                + "default-features = false\n"
+                + "[build-dependencies]\nbindgen = \"0.69\"\n";
+        CargoManifest manifest = new CargoTomlParser().parse(text, "nested");
+        check(manifest.dependencies().stream().map(DependencySpec::name).toList()
+                .containsAll(List.of("bindgen", "alpha")),
+                "таблицы вложенных и сборочных зависимостей");
+        check(manifest.dependencies().stream().anyMatch(
+                item -> item.name().equals("alpha") && item.versionRequirement().equals("^2.0")),
+                "ограничение версии во вложенной таблице");
     }
 
     private void check(boolean condition, String description) {

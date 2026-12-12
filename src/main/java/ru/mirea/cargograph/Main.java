@@ -11,10 +11,14 @@ public final class Main {
                 return;
             }
             Options options = Options.parse(args);
-            options.printConfiguration();
-        } catch (IllegalArgumentException ex) {
+            new Application().run(options);
+        } catch (IllegalArgumentException | java.io.IOException ex) {
             System.err.println("Ошибка: " + ex.getMessage());
             System.exit(2);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            System.err.println("Загрузка прервана.");
+            System.exit(130);
         }
     }
 
