@@ -2,6 +2,9 @@ package ru.mirea.cargograph;
 
 import java.io.IOException;
 import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public final class Application {
     public void run(Options options) throws IOException, InterruptedException {
@@ -17,22 +20,35 @@ public final class Application {
     }
 
     private void processGraph(Options options, DependencyGraph graph, String root) throws IOException {
-        if (options.reverseMode()) {
-            printReverseDependencies(graph, root);
-            return;
-        }
         DependencyGraph reachable = graph.reachableFrom(root);
         printCycleStatus(reachable);
-        for (String node : reachable.nodes()) {
-            System.out.println(node + " -> " + String.join(", ", reachable.dependenciesOf(node)));
-        }
+        exportGraph(options, reachable, root);
     }
 
-    private void printReverseDependencies(DependencyGraph graph, String rootId) {
-        List<String> reverse = graph.reverseDependencies(rootId);
-        System.out.println("\nОбратные зависимости для " + rootId + ":");
-        if (reverse.isEmpty()) System.out.println("  Нет зависимых пакетов.");
-        for (String item : reverse) System.out.println("  - " + graph.labelOf(item));
+    private void exportGraph(Options options, DependencyGraph graph, String root)
+            throws IOException {
+        String plantUml = new PlantUmlExporter().render(graph, root);
+        Path svgPath = options.outputFile();
+        Path pumlPath = siblingWithExtension(svgPath, ".puml");
+        writeFile(pumlPath, plantUml);
+        writeFile(svgPath, new SvgExporter().render(graph, root));
+        System.out.println("\nPlantUML-описание графа:");
+        System.out.println(plantUml);
+        System.out.println("SVG сохранен: " + svgPath.toAbsolutePath());
+        System.out.println("PlantUML сохранен: " + pumlPath.toAbsolutePath());
+    }
+
+    private static Path siblingWithExtension(Path file, String extension) {
+        String name = file.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String base = dot < 0 ? name : name.substring(0, dot);
+        return file.resolveSibling(base + extension);
+    }
+
+    private static void writeFile(Path path, String content) throws IOException {
+        Path parent = path.toAbsolutePath().getParent();
+        if (parent != null) Files.createDirectories(parent);
+        Files.writeString(path, content, StandardCharsets.UTF_8);
     }
 
     private void printWarnings(List<String> warnings) {

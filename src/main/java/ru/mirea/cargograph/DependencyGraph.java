@@ -76,6 +76,25 @@ public final class DependencyGraph {
         return result;
     }
 
+    public Map<String, Integer> depthsFrom(String root) {
+        requireNode(root);
+        Map<String, Integer> depths = new LinkedHashMap<>();
+        ArrayDeque<String> queue = new ArrayDeque<>();
+        depths.put(root, 0);
+        queue.add(root);
+        while (!queue.isEmpty()) {
+            String current = queue.removeFirst();
+            int nextDepth = depths.get(current) + 1;
+            for (String next : dependenciesOf(current)) {
+                if (!depths.containsKey(next)) {
+                    depths.put(next, nextDepth);
+                    queue.addLast(next);
+                }
+            }
+        }
+        return depths;
+    }
+
     public boolean hasCycle() {
         Map<String, Integer> indegrees = new LinkedHashMap<>();
         for (String node : nodes()) indegrees.put(node, 0);

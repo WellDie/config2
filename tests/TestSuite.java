@@ -17,6 +17,7 @@ public final class TestSuite {
         testBreadthFirstReachability();
         testSemverRequirements();
         testCyclesAndReverseDependencies();
+        testPlantUmlAndSvgExport();
         System.out.println("Успешно пройдено проверок: " + passed);
     }
 
@@ -119,6 +120,19 @@ public final class TestSuite {
                 "у изолированного пакета нет зависимых");
         check(graph.reverseDependencies("A").equals(List.of("G", "I", "J", "K")),
                 "обратный BFS от A обходит несколько уровней");
+    }
+
+    private void testPlantUmlAndSvgExport() throws Exception {
+        DependencyGraph graph = new TestRepositoryLoader().load(
+                Path.of("test-repo", "graph.txt"));
+        String plantUml = new PlantUmlExporter().render(graph, "A");
+        String svg = new SvgExporter().render(graph, "A");
+        check(plantUml.startsWith("@startuml") && plantUml.contains("@enduml"),
+                "границы диаграммы PlantUML");
+        check(plantUml.contains("node0 -->") || plantUml.contains(" --> "),
+                "рёбра в PlantUML");
+        check(svg.contains("<svg") && svg.contains("</svg>"), "формат SVG");
+        check(svg.contains("&amp;") || svg.contains("<text"), "подписи узлов SVG");
     }
 
     private void check(boolean condition, String description) {

@@ -24,7 +24,7 @@ public final class Main {
 
     private static void printHelp() {
         System.out.println("Укажите пакет и HTTP(S)-адрес репозитория или Cargo.toml.");
-        System.out.println("  run --package NAME --repository URL [--output graph.svg] [--reverse]");
-        System.out.println("  run --package A --test --repo-file test-repo/graph.txt [--output graph.svg] [--reverse]");
+        System.out.println("  run --package NAME --repository URL [--output graph.svg]");
+        System.out.println("  run --package A --test --repo-file test-repo/graph.txt [--output graph.svg]");
     }
 }
