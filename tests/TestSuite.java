@@ -1,5 +1,6 @@
 package ru.mirea.cargograph;
 
+import java.nio.file.Path;
 import java.util.List;
 
 public final class TestSuite {
@@ -13,6 +14,8 @@ public final class TestSuite {
         testCommandLineValidation();
         testCargoManifestParsing();
         testNestedCargoManifestParsing();
+        testBreadthFirstReachability();
+        testSemverRequirements();
         System.out.println("Успешно пройдено проверок: " + passed);
     }
 
@@ -81,6 +84,26 @@ public final class TestSuite {
         check(manifest.dependencies().stream().anyMatch(
                 item -> item.name().equals("alpha") && item.versionRequirement().equals("^2.0")),
                 "ограничение версии во вложенной таблице");
+    }
+
+    private void testBreadthFirstReachability() throws Exception {
+        DependencyGraph graph = new TestRepositoryLoader().load(
+                Path.of("test-repo", "graph.txt"));
+        DependencyGraph reachable = graph.reachableFrom("A");
+        check(reachable.nodes().equals(java.util.Set.of("A", "B", "C", "D", "E", "F")), "состав графа BFS");
+        check(reachable.dependenciesOf("A").containsAll(List.of("B", "C")),
+                "BFS сохраняет прямые рёбра");
+        check(graph.reachableFrom("H").nodes().equals(java.util.Set.of("H")),
+                "BFS сохраняет изолированный узел");
+        check(reachable.hasCycle(), "обход сохраняет цикл C → D → C");
+        check(!graph.reachableFrom("H").hasCycle(), "у изолированного H нет цикла");
+    }
+
+    private void testSemverRequirements() {
+        check(Semver.matches("1.9.0", "^1.2"), "совпадение по ограничению ^");
+        check(!Semver.matches("2.0.0", "^1.2"), "верхняя граница ^");
+        check(Semver.matches("1.4.5", ">=1.0, <2.0"), "сочетание границ версии");
+        check(!Semver.matches("1.5.0", "~1.4.0"), "верхняя граница ~");
     }
 
     private void check(boolean condition, String description) {
