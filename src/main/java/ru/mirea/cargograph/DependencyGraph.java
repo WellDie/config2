@@ -64,6 +64,18 @@ public final class DependencyGraph {
         return result;
     }
 
+    public List<String> reverseDependencies(String target) {
+        requireNode(target);
+        DependencyGraph reversed = new DependencyGraph();
+        for (String node : nodes()) reversed.addNode(node, labelOf(node));
+        for (String node : nodes()) {
+            for (String child : dependenciesOf(node)) reversed.addDependency(child, node);
+        }
+        List<String> result = new ArrayList<>(reversed.reachableFrom(target).nodes());
+        result.remove(target);
+        return result;
+    }
+
     public boolean hasCycle() {
         Map<String, Integer> indegrees = new LinkedHashMap<>();
         for (String node : nodes()) indegrees.put(node, 0);

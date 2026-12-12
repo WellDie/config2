@@ -17,11 +17,22 @@ public final class Application {
     }
 
     private void processGraph(Options options, DependencyGraph graph, String root) throws IOException {
+        if (options.reverseMode()) {
+            printReverseDependencies(graph, root);
+            return;
+        }
         DependencyGraph reachable = graph.reachableFrom(root);
         printCycleStatus(reachable);
         for (String node : reachable.nodes()) {
             System.out.println(node + " -> " + String.join(", ", reachable.dependenciesOf(node)));
         }
+    }
+
+    private void printReverseDependencies(DependencyGraph graph, String rootId) {
+        List<String> reverse = graph.reverseDependencies(rootId);
+        System.out.println("\nОбратные зависимости для " + rootId + ":");
+        if (reverse.isEmpty()) System.out.println("  Нет зависимых пакетов.");
+        for (String item : reverse) System.out.println("  - " + graph.labelOf(item));
     }
 
     private void printWarnings(List<String> warnings) {

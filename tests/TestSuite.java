@@ -16,6 +16,7 @@ public final class TestSuite {
         testNestedCargoManifestParsing();
         testBreadthFirstReachability();
         testSemverRequirements();
+        testCyclesAndReverseDependencies();
         System.out.println("Успешно пройдено проверок: " + passed);
     }
 
@@ -104,6 +105,20 @@ public final class TestSuite {
         check(!Semver.matches("2.0.0", "^1.2"), "верхняя граница ^");
         check(Semver.matches("1.4.5", ">=1.0, <2.0"), "сочетание границ версии");
         check(!Semver.matches("1.5.0", "~1.4.0"), "верхняя граница ~");
+    }
+
+    private void testCyclesAndReverseDependencies() throws Exception {
+        DependencyGraph graph = new TestRepositoryLoader().load(
+                Path.of("test-repo", "graph.txt"));
+        check(graph.hasCycle(), "обнаружение цикла");
+        List<String> reverse = graph.reverseDependencies("D");
+        check(reverse.equals(List.of("B", "C", "A", "F", "G", "I", "E", "J", "K")),
+                "порядок обратного BFS от D");
+        check(!reverse.contains("D"), "обратный обход исключает исходный пакет");
+        check(graph.reverseDependencies("H").isEmpty(),
+                "у изолированного пакета нет зависимых");
+        check(graph.reverseDependencies("A").equals(List.of("G", "I", "J", "K")),
+                "обратный BFS от A обходит несколько уровней");
     }
 
     private void check(boolean condition, String description) {

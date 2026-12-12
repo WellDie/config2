@@ -12,9 +12,10 @@ public record Options(
         String repository,
         boolean testMode,
         Path testRepository,
-        Path outputFile) {
+        Path outputFile,
+        boolean reverseMode) {
 
-    private static final Set<String> FLAGS = Set.of("--test");
+    private static final Set<String> FLAGS = Set.of("--test", "--reverse");
     private static final Map<String, String> VALUE_OPTIONS = Map.of(
             "--package", "package", "-p", "package",
             "--repository", "repository", "-r", "repository",
@@ -31,7 +32,7 @@ public record Options(
                 putValue(values, argument, args, ++index);
             }
         }
-        return validate(values, enabled.contains("--test"));
+        return validate(values, enabled.contains("--test"), enabled.contains("--reverse"));
     }
 
     private static void putValue(Map<String, String> values, String argument, String[] args, int index) {
@@ -49,18 +50,18 @@ public record Options(
     }
 
     private static Options validate(Map<String, String> values,
-                                    boolean test) {
+                                    boolean test, boolean reverse) {
         String name = required(values, "package");
         if (!name.matches("[A-Za-z0-9_-]+")) {
             throw new IllegalArgumentException("Некорректное имя пакета: " + name);
         }
         Path output = outputPath(values.getOrDefault("output", "output/dependency-graph.svg"));
-        if (test) return validateTestMode(name, values, output);
+        if (test) return validateTestMode(name, values, output, reverse);
         String repository = required(values, "repository");
         validateRepositoryUrl(repository);
         if (values.containsKey("repo-file")) throw new IllegalArgumentException(
                 "--repo-file используется только вместе с --test.");
-        return new Options(name, repository, false, null, output);
+        return new Options(name, repository, false, null, output, reverse);
     }
 
     private static Path outputPath(String value) {
@@ -77,7 +78,7 @@ public record Options(
 
     private static Options validateTestMode(String name,
                                             Map<String, String> values,
-                                            Path output) {
+                                            Path output, boolean reverse) {
         if (values.containsKey("repository")) throw new IllegalArgumentException(
                 "В тестовом режиме используйте --repo-file, а не --repository.");
         if (!name.matches("[A-Z]+")) {
@@ -90,7 +91,7 @@ public record Options(
             throw new IllegalArgumentException("Файл тестового репозитория не найден "
                     + "или недоступен: " + file);
         }
-        return new Options(name, "<тестовый репозиторий>", true, file, output);
+        return new Options(name, "<тестовый репозиторий>", true, file, output, reverse);
     }
 
     private static String required(Map<String, String> values, String key) {
